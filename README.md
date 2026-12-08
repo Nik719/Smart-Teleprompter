@@ -1,4 +1,6 @@
-# Smart Teleprompter
+# Smart Teleprompter Lite
+
+> **Lite branch:** Deepgram speech only, with an installer of about 120 MB. The `full` branch adds offline speech (Whisper) and matching by meaning, which run on your PC and bring the installer to about 220 MB. Switch with `git checkout full` (or `lite`), then run `npm install`.
 
 A small always-on-top Windows window for your meeting notes. Screen share and screenshots can't see it, and it ticks off each point as you say it.
 
@@ -9,14 +11,13 @@ npm install
 npm start
 ```
 
-`npm start` builds the interface and opens the app. For development with hot reload, use `npm run dev`. To make a Windows installer in `release/`, use `npm run dist`.
+`npm start` builds the interface and opens the app. For development with hot reload, use `npm run dev`. To make a Windows installer in `release/lite/`, use `npm run dist`.
 
 ## Checking quality
 
 - `npm test` runs the unit tests.
 - `npm run eval` plays 10 scripted mock calls through the matcher and scores them against the PRD success metrics.
-- `npm run speech-check` speaks the mock calls with Windows text-to-speech and streams them to Deepgram in real time, scoring ticks end to end (uses a little Deepgram credit). Add `-- --engine=whisper` to test offline speech instead.
-- `npm run eval -- --set=paraphrase --meaning` scores matching by meaning on paraphrased calls.
+- `npm run speech-check` speaks the mock calls with Windows text-to-speech and streams them to Deepgram in real time, scoring ticks end to end (uses a little Deepgram credit).
 - `npm run latency` reads the debug log after real calls and reports how fast points ticked after you finished speaking.
 - [docs/release-checklist.md](docs/release-checklist.md) lists the manual screen-share and mock-call checks before a release.
 
@@ -50,17 +51,9 @@ The app listens to the last ~12 seconds of your speech and checks it against the
 
 Settings has a **Test matching** box: during a call, type what you would say and it is matched exactly like live speech.
 
-## v2 features
-
-- **Match by meaning:** when keywords don't match, a finished sentence that means the same as the current point still ticks it ("How much money have you set aside?" ticks "What is your budget?"). It runs on your PC with a small model (all-MiniLM-L6-v2, about 23 MB, downloaded once). It never jumps ahead to later points, so it can't mark points as skipped by mistake. Turn it off in Settings.
-- **Offline speech-to-text:** Settings > Speech-to-text has three options. **Auto** (default) uses Deepgram and switches to Whisper on your PC if the internet or Deepgram drops, then switches back. **Whisper (offline)** needs no internet or API key, but ticks take 1 to 2 seconds longer. The Whisper base model is about 80 MB and downloads once.
-- **macOS:** `npm run dist:mac` builds a .dmg for Apple Silicon and Intel Macs. It must be run on a Mac. **Known limit:** macOS hides the window from older capture methods, but some newer Mac screen-share apps (those using ScreenCaptureKit) can still capture it. Check your meeting app before relying on it.
-
-Both models download from Hugging Face the first time they are used and are stored in `%APPDATA%\Smart Teleprompter\models`. After that they work with no internet.
-
 ## Privacy
 
-- Sessions and settings are saved as JSON in `%APPDATA%\Smart Teleprompter`. Nothing is uploaded except your microphone audio, which streams to Deepgram while listening is on. With Whisper (offline), audio never leaves your PC.
+- Sessions and settings are saved as JSON in `%APPDATA%\Smart Teleprompter Lite`. Nothing is uploaded except your microphone audio, which streams to Deepgram while listening is on.
 - No transcripts or recordings are saved. The optional debug log (`debug.log` in the same folder) records only tick times, matched keywords and latency.
 
 ## Fair use
@@ -72,7 +65,5 @@ Smart Teleprompter is made for meetings, sales calls and presentations. Don't us
 - `electron/` main process: window, capture hiding, global hotkeys, Deepgram stream, local storage, file import
 - `src/lib/matcher.js` keyword suggestion and fuzzy matching
 - `src/lib/session.js` point states, skip detection, undo, summary
-- `src/lib/meaning.js` + `electron/embedder.js` matching by meaning
-- `electron/whisper.js` + `electron/speech-router.js` offline speech and the Auto switch
 - `src/components/` live overlay, editor, sessions, settings, summary
 - `npm test` runs the matcher and session tests

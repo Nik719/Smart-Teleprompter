@@ -13,7 +13,6 @@ import { SpeechTracker } from '../src/lib/tracker.js';
 
 const require = createRequire(import.meta.url);
 const { DeepgramStream } = require('../electron/deepgram.js');
-const { WhisperStream } = require('../electron/whisper.js');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const env = Object.fromEntries(
@@ -26,9 +25,7 @@ const key = process.env.DEEPGRAM_API_KEY || env.DEEPGRAM_API_KEY;
 const arg = (n, d) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').split('=')[1] || d;
 const count = Number(arg('calls', calls.length));
 const sensitivity = arg('sensitivity', 'medium');
-const engine = arg('engine', 'deepgram'); // deepgram | whisper
-const whisperSize = arg('whisper', 'base');
-if (engine === 'deepgram' && !key) { console.error('No DEEPGRAM_API_KEY in .env'); process.exit(1); }
+if (!key) { console.error('No DEEPGRAM_API_KEY in .env'); process.exit(1); }
 const modelDir = path.join(process.env.APPDATA || os.homedir(), 'Smart Teleprompter', 'models');
 const CHUNK = 3200; // 100 ms of 16 kHz 16-bit mono
 const GAP_MS = 900;
@@ -62,18 +59,16 @@ async function runCall(call) {
   const opened = new Promise((r) => (ready = r));
   const handlers = {
     onStatus: (st) => { if (st.state === 'listening') ready(); if (st.state === 'error') console.error(st.message); },
-    log: (l) => { if (l.startsWith('whisper ') && process.argv.includes('--verbose')) console.log('   ' + l); },
+    log: () => {},
     onTranscript: (t) => {
       const res = tracker.handle(t, points, live, sensitivity);
       live = res.live;
       if (res.ticked !== null) ticks.push({ idx: res.ticked, at: Date.now(), spokenEnd: t.spokenEnd, text: res.recent, matched: res.matched });
     },
   };
-  const dg = engine === 'whisper'
-    ? new WhisperStream({ cacheDir: modelDir, size: whisperSize, ...handlers })
-    : new DeepgramStream({ getKey: () => key, ...handlers });
+  const dg = new DeepgramStream({ getKey: () => key, ...handlers });
   dg.start([...new Set(points.flatMap((p) => p.keywords))]);
-  await Promise.race([opened, sleep(engine === 'whisper' ? 300000 : 10000)]);
+  await Promise.race([opened, sleep(10000)]);
 
   // Pace audio against an absolute clock so Deepgram's audio time matches wall-clock time.
   const silence = Buffer.alloc(CHUNK);
@@ -147,8 +142,8 @@ const rows = [
   ['Correct ticks', `${correctPct}% (${sum('correct')}/${sum('said')})`, '>= 90%', correctPct >= 90],
   ['False ticks per call', (sum('falseT') / results.length).toFixed(2), '< 1', sum('falseT') / results.length < 1],
   ['Skip detection', `${sum('skipsOk')}/${sum('skips')}`, '100%', sum('skipsOk') === sum('skips')],
-  // PRD: under 2 s with Deepgram (R7), under 3 s offline with Whisper (R17).
-  ['Tick delay after sentence ends', `median ${q(0.5)} ms, p90 ${q(0.9)} ms, max ${delays.at(-1) ?? 0} ms`, engine === 'whisper' ? '< 3000 ms' : '< 2000 ms', q(0.9) < (engine === 'whisper' ? 3000 : 2000)],
+  // PRD R7: under 2 s.
+  ['Tick delay after sentence ends', `median ${q(0.5)} ms, p90 ${q(0.9)} ms, max ${delays.at(-1) ?? 0} ms`, '< 2000 ms', q(0.9) < 2000],
 ];
-console.log(`\nSpoken mock calls: ${results.length}, sensitivity ${sensitivity}, ${engine === 'whisper' ? 'Whisper ' + whisperSize + '.en (offline)' : 'Deepgram Nova-3'}\n`);
+console.log(`\nSpoken mock calls: ${results.length}, sensitivity ${sensitivity}, Deepgram Nova-3\n`);
 for (const [m, r, t, ok] of rows) console.log(`${ok ? 'PASS' : 'FAIL'} ${m.padEnd(32)} ${r.padEnd(40)} ${t}`);

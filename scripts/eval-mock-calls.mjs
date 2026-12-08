@@ -10,18 +10,8 @@ import path from 'path';
 const arg = (name, def) => (process.argv.find((a) => a.startsWith(`--${name}=`)) || '').split('=')[1] || def;
 const sensitivity = arg('sensitivity', 'medium');
 const verbose = process.argv.includes('--verbose');
-const useMeaning = process.argv.includes('--meaning');
 const set = arg('set', 'mock');
 const calls = (await import(set === 'paraphrase' ? './paraphrase-calls.mjs' : './mock-calls.mjs')).default;
-import { MEANING } from '../src/lib/meaning.js';
-if (arg('min')) MEANING[sensitivity].min = Number(arg('min'));
-if (arg('margin')) MEANING[sensitivity].margin = Number(arg('margin'));
-let embed = null;
-if (useMeaning) {
-  const { embed: e } = createRequire(import.meta.url)('../electron/embedder.js');
-  const cacheDir = path.join(process.env.APPDATA || os.homedir(), 'Smart Teleprompter', 'models');
-  embed = (texts) => e(texts, cacheDir);
-}
 const MS_PER_WORD = 380; // typical speaking pace
 const INTERIM_EVERY = 3; // Deepgram sends an interim result every few words
 
@@ -47,10 +37,6 @@ for (const call of calls) {
       if (!isFinal && i % INTERIM_EVERY !== 0) continue;
       const ev = { text: words.slice(0, i).join(' '), isFinal, at: t };
       let res = tracker.handle(ev, points, live, sensitivity);
-      if (res.ticked === null && isFinal && embed) {
-        res = await tracker.handleMeaning(ev, points, live, sensitivity, embed);
-        if (res.ticked !== null) res.matched = [`meaning ${res.score}`];
-      }
       live = res.live;
       if (res.ticked !== null) tickedHere.push({ idx: res.ticked, at: t, matched: res.matched });
     }

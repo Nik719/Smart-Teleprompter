@@ -1,15 +1,6 @@
 // Keeps the last few seconds of speech and runs matching. Shared by the app and the mock-call tests.
 import { findMatch } from './matcher.js';
-import { meaningMatch } from './meaning.js';
-import { candidates, strictTargets, tick, currentIndex } from './session.js';
-
-export function meaningTargets(points, live) {
-  const out = [];
-  const cur = currentIndex(points, live);
-  if (cur >= 0 && live.status[points[cur].id] !== 'covered') out.push(cur);
-  points.forEach((p, i) => live.status[p.id] === 'skipped' && i !== cur && out.push(i));
-  return out;
-}
+import { candidates, strictTargets, tick } from './session.js';
 
 export const SPEECH_WINDOW_MS = 12000;
 
@@ -62,25 +53,5 @@ export class SpeechTracker {
     if (!m) return { live, ticked: null, recent };
     this.consume(event);
     return { live: tick(points, live, m.index, 'voice', event.at), ticked: m.index, matched: m.matched, recent };
-  }
-
-  /**
-   * Matching by meaning, for a finished sentence that keywords did not tick.
-   * Returns { live, ticked: index|null, score }.
-   */
-  async handleMeaning(event, points, live, sensitivity, embed) {
-    if (!event.isFinal || !embed) return { live, ticked: null };
-    const m = await meaningMatch({
-      points,
-      // Meaning is fuzzier than keywords, so it never jumps ahead: only the current point,
-      // or a skipped point you come back to, can be ticked this way.
-      candidateIdx: meaningTargets(points, live),
-      sentence: event.text,
-      embed,
-      sensitivity,
-    });
-    if (!m) return { live, ticked: null };
-    this.finals = [];
-    return { live: tick(points, live, m.index, 'meaning', event.at), ticked: m.index, score: m.score };
   }
 }

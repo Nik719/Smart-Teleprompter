@@ -21,9 +21,6 @@ const DEFAULT_SETTINGS = {
   fontSize: 16, // 12 .. 24
   contentProtection: true,
   debugLog: true,
-  meaningMatching: true, // R16: local embedding model
-  sttEngine: 'auto', // auto (Deepgram, Whisper when offline) | deepgram | whisper
-  whisperModel: 'base', // tiny | base
 };
 
 function file(name) {

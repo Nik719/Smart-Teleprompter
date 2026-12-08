@@ -1,7 +1,7 @@
 {
-  "name": "smart-teleprompter",
-  "productName": "Smart Teleprompter",
-  "version": "0.2.0",
+  "name": "smart-teleprompter-lite",
+  "productName": "Smart Teleprompter Lite",
+  "version": "0.2.0-lite",
   "description": "Floating meeting notes that screen share cannot capture, ticked off as you speak.",
   "author": "Nikhil",
   "main": "electron/main.js",
@@ -19,8 +19,8 @@
     "dist:mac": "vite build && electron-builder --mac"
   },
   "build": {
-    "appId": "com.smartteleprompter.app",
-    "productName": "Smart Teleprompter",
+    "appId": "com.smartteleprompter.lite",
+    "productName": "Smart Teleprompter Lite",
     "files": [
       "electron/**/*",
       "dist/**/*",
@@ -29,7 +29,7 @@
       "!**/.env"
     ],
     "directories": {
-      "output": "release"
+      "output": "release/lite"
     },
     "win": {
       "target": "nsis"
@@ -37,12 +37,6 @@
     "nsis": {
       "oneClick": true
     },
-    "asarUnpack": [
-      "**/node_modules/onnxruntime-node/**",
-      "**/node_modules/onnxruntime-common/**",
-      "**/node_modules/sharp/**",
-      "**/node_modules/@img/**"
-    ],
     "mac": {
       "target": [
         {
@@ -63,7 +57,6 @@
     }
   },
   "dependencies": {
-    "@huggingface/transformers": "^4.3.2",
     "mammoth": "^1.13.1",
     "ws": "^8.23.1"
   },

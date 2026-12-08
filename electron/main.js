@@ -3,27 +3,9 @@ const { app, BrowserWindow, globalShortcut, ipcMain, screen, dialog, clipboard, 
 
 const isMac = process.platform === 'darwin';
 const store = require('./store');
-const { SpeechRouter } = require('./speech-router');
-const { loadWhisper } = require('./whisper');
+const { DeepgramStream } = require('./deepgram');
 const { importFile } = require('./importer');
-const embedder = require('./embedder');
 
-// Models live in the app data folder (app name is set before ready, so this path is stable).
-const modelDir = () => path.join(app.getPath('appData'), 'Smart Teleprompter', 'models');
-let meaningStatus = { state: 'idle' };
-function warmMeaning() {
-  if (meaningStatus.state === 'ready' || meaningStatus.state === 'loading') return;
-  meaningStatus = { state: 'loading' };
-  send('meaning-status', meaningStatus);
-  const t0 = Date.now();
-  embedder.load(modelDir()).then(() => {
-    meaningStatus = { state: 'ready' };
-    log('meaning model ready in ' + (Date.now() - t0) + ' ms');
-  }).catch((err) => {
-    meaningStatus = { state: 'error', message: err.message };
-    log('meaning model failed ' + err.message);
-  }).finally(() => send('meaning-status', meaningStatus));
-}
 
 let win = null;
 let registered = {};
@@ -145,10 +127,9 @@ function registerHotkeys(hotkeys) {
   return registered;
 }
 
-const stream = new SpeechRouter({
+// Lite build: Deepgram only. The full build adds offline Whisper and matching by meaning.
+const stream = new DeepgramStream({
   getKey: () => store.getApiKey(),
-  getSettings: () => store.getSettings(),
-  cacheDir: modelDir(),
   onTranscript: (t) => send('transcript', t),
   onStatus: (s) => {
     log('status ' + s.state + (s.message ? ' ' + s.message : ''));
@@ -171,12 +152,6 @@ ipcMain.handle('settings:save', (_e, patch) => {
   if (rest.hotkeys) registerHotkeys(s.hotkeys);
   applyWindowSettings(s);
   return publicSettings();
-});
-ipcMain.handle('meaning:warm', () => (warmMeaning(), meaningStatus));
-ipcMain.handle('meaning:status', () => meaningStatus);
-ipcMain.handle('meaning:embed', async (_e, texts) => {
-  if (meaningStatus.state !== 'ready') return null; // never block a call on the download
-  return embedder.embed(texts, modelDir());
 });
 ipcMain.handle('sessions:get', () => store.getSessions());
 ipcMain.handle('sessions:save', (_e, list) => store.saveSessions(list));
@@ -212,15 +187,6 @@ else {
     createWindow();
     registerHotkeys(store.getSettings().hotkeys);
     log('app ready ' + app.getVersion());
-    if (store.getSettings().meaningMatching) warmMeaning();
-    // Download and load Whisper while online, so the offline fallback is ready when needed.
-    const st = store.getSettings();
-    if (st.sttEngine !== 'deepgram') {
-      const t0 = Date.now();
-      loadWhisper(modelDir(), st.whisperModel)
-        .then(() => log('whisper model ready in ' + (Date.now() - t0) + ' ms'))
-        .catch((err) => log('whisper model not ready ' + err.message));
-    }
   });
 }
 

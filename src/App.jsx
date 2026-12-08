@@ -94,7 +94,7 @@ export default function App() {
   const startListening = useCallback(async () => {
     const { settings: s, points: pts } = ref.current;
     if (!s) return;
-    if (!s.hasApiKey && !api.isBrowser && s.sttEngine === 'deepgram') {
+    if (!s.hasApiKey && !api.isBrowser) {
       setListen({ state: 'error', message: 'Add your Deepgram API key in Settings to listen.' });
       return;
     }
@@ -146,22 +146,6 @@ export default function App() {
     if (m) {
       doTick(m.index, 'voice', m.matched, t.simulated ? null : t);
       sp.consume(t);
-      return;
-    }
-    // No keyword match: for a finished sentence, try matching by meaning (local model).
-    if (t.isFinal && s.meaningMatching) {
-      const embed = async (texts) => {
-        const v = await api.embed(texts);
-        if (!v) throw new Error('model not ready');
-        return v;
-      };
-      sp.handleMeaning(t, pts, l, s.sensitivity, embed)
-        .then((res) => {
-          // Skip if the call moved on while the model was thinking.
-          if (res.ticked === null || ref.current.live !== l) return;
-          doTick(res.ticked, 'meaning', [`similarity ${res.score}`], t.simulated ? null : t);
-        })
-        .catch(() => {});
     }
   }, [doTick]);
 

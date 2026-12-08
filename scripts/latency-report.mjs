@@ -3,7 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const file = process.argv[2] || path.join(process.env.APPDATA || '', 'Smart Teleprompter', 'debug.log');
+const file = process.argv[2] || path.join(process.env.APPDATA || '', 'Smart Teleprompter Lite', 'debug.log');
 if (!fs.existsSync(file)) {
   console.log(`No debug log at ${file}. Turn on the debug log in Settings and run a call first.`);
   process.exit(0);

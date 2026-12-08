@@ -45,12 +45,8 @@ export default function Settings({ settings, onSave, onBack, onSimulate, canSimu
   const [sim, setSim] = useState('');
   const [saved, setSaved] = useState('');
 
-  const [meaning, setMeaning] = useState({ state: 'idle' });
-
   useEffect(() => {
     listMics().then(setMics).catch(() => setMics([]));
-    api.meaningStatus().then(setMeaning);
-    return api.onMeaningStatus(setMeaning);
   }, []);
 
   useEffect(() => {
@@ -86,28 +82,6 @@ export default function Settings({ settings, onSave, onBack, onSimulate, canSimu
           </select>
         </Row>
 
-        <Row label="Speech-to-text" hint={{
-          auto: 'Uses Deepgram, and switches to Whisper on this PC if the internet or Deepgram drops. Whisper downloads once (about 80 MB) and is a little slower.',
-          deepgram: 'Cloud only. If the connection drops, a banner shows and hotkeys keep working.',
-          whisper: 'Runs on this PC with no internet and no API key. Ticks take about 1 to 2 seconds longer.',
-        }[settings.sttEngine || 'auto']}>
-          <div className="flex gap-1">
-            {[['auto', 'Auto'], ['deepgram', 'Deepgram (cloud)'], ['whisper', 'Whisper (offline)']].map(([k, label]) => (
-              <button key={k} onClick={() => onSave({ sttEngine: k })}
-                className={`flex-1 rounded px-2 py-1.5 text-xs ${(settings.sttEngine || 'auto') === k ? 'bg-accent text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}>{label}</button>
-            ))}
-          </div>
-          {(settings.sttEngine || 'auto') !== 'deepgram' && (
-            <label className="mt-2 flex items-center gap-2 text-xs text-slate-400">
-              <span className="flex-1">Whisper model</span>
-              <select value={settings.whisperModel || 'base'} onChange={(e) => onSave({ whisperModel: e.target.value })} className="rounded border border-line bg-ink px-2 py-1">
-                <option value="base">Base (more accurate)</option>
-                <option value="tiny">Tiny (faster, for older PCs)</option>
-              </select>
-            </label>
-          )}
-        </Row>
-
         <Row label="Deepgram API key" hint={<>
           {settings.apiKeySource === 'env' ? 'Using the key from your .env file. A key saved here would take its place.' : settings.hasApiKey ? 'A key is saved, encrypted with your Windows account.' : 'Needed for speech-to-text. You can also put DEEPGRAM_API_KEY in a .env file.'}{' '}
           <a href="https://console.deepgram.com/signup" target="_blank" rel="noreferrer" className="text-accent hover:underline">Get a key</a> (comes with free credit).
@@ -126,17 +100,6 @@ export default function Settings({ settings, onSave, onBack, onSimulate, canSimu
                 className={`flex-1 rounded px-2 py-1.5 text-xs ${settings.sensitivity === k ? 'bg-accent text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}>{v.label}</button>
             ))}
           </div>
-        </Row>
-
-        <Row label="Match by meaning" hint="Also ticks a point when a finished sentence means the same thing in other words. It never jumps ahead: only the current point, or a skipped one you come back to. Runs on this PC with a small model (about 23 MB, downloaded once).">
-          <label className="flex items-center gap-2 text-xs text-slate-300">
-            <input type="checkbox" checked={!!settings.meaningMatching}
-              onChange={async (e) => { await onSave({ meaningMatching: e.target.checked }); if (e.target.checked) api.warmMeaning().then(setMeaning); }} />
-            <span className="flex-1">On</span>
-            <span className={meaning.state === 'ready' ? 'text-emerald-400' : meaning.state === 'error' ? 'text-amber' : 'text-slate-500'}>
-              {{ ready: 'Model ready', loading: 'Downloading model…', error: 'Model unavailable (needs internet once)', idle: 'Model not loaded', unavailable: 'Desktop app only' }[meaning.state] || ''}
-            </span>
-          </label>
         </Row>
 
         <Row label="Hotkeys" hint="Work while another app has focus. Click a hotkey, then press the new keys (Esc to cancel).">
