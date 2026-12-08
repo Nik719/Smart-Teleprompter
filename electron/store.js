@@ -20,6 +20,7 @@ const DEFAULT_SETTINGS = {
   opacity: 0.95, // 0.4 .. 1
   fontSize: 16, // 12 .. 24
   contentProtection: true,
+  showTrayIcon: true, // the window has no taskbar button; the tray icon is the way back besides the hotkey
   debugLog: true,
   meaningMatching: true, // R16: local embedding model
   sttEngine: 'auto', // auto (Deepgram, Whisper when offline) | deepgram | whisper

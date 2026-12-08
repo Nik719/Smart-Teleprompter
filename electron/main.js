@@ -1,5 +1,5 @@
 const path = require('path');
-const { app, BrowserWindow, globalShortcut, ipcMain, screen, dialog, clipboard, shell, systemPreferences } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, dialog, clipboard, shell, systemPreferences, Tray, Menu, nativeImage } = require('electron');
 
 const isMac = process.platform === 'darwin';
 const store = require('./store');
@@ -75,6 +75,10 @@ function createWindow() {
     minWidth: 280,
     minHeight: 220,
     frame: false,
+    // Not in the taskbar or Alt+Tab, so a full-screen share shows no trace of it.
+    // Reach it with the show/hide hotkey or the tray icon.
+    skipTaskbar: true,
+    ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),
     ...(isMac ? { titleBarStyle: 'customButtonsOnHover', hasShadow: true } : {}),
     backgroundColor: '#0f1115',
     alwaysOnTop: true,
@@ -113,6 +117,35 @@ function createWindow() {
   });
 }
 
+let tray = null;
+
+function trayMenu() {
+  const s = store.getSettings();
+  const pretty = (a) => (a || '').replace('CommandOrControl', isMac ? 'Cmd' : 'Ctrl');
+  return Menu.buildFromTemplate([
+    { label: win && win.isVisible() ? 'Hide window' : 'Show window', accelerator: pretty(s.hotkeys.toggleWindow), click: () => toggleWindow() },
+    { label: 'Listening on or off', accelerator: pretty(s.hotkeys.toggleListening), click: () => send('hotkey', 'toggleListening') },
+    { type: 'separator' },
+    { label: 'Quit Smart Teleprompter', click: () => app.quit() },
+  ]);
+}
+
+function updateTray() {
+  const s = store.getSettings();
+  if (s.showTrayIcon === false || isMac) {
+    // macOS keeps its Dock icon; on Windows the tray icon can be turned off in Settings.
+    if (tray) { tray.destroy(); tray = null; }
+    return;
+  }
+  if (!tray) {
+    const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png'));
+    tray = new Tray(icon);
+    tray.setToolTip(app.getName());
+    tray.on('click', () => toggleWindow());
+  }
+  tray.setContextMenu(trayMenu());
+}
+
 function toggleWindow() {
   if (!win) return;
   if (win.isVisible()) win.hide();
@@ -120,6 +153,7 @@ function toggleWindow() {
     win.showInactive(); // do not steal focus from the meeting app
     win.setAlwaysOnTop(true, store.getSettings().alwaysOnTopLevel);
   }
+  if (tray) tray.setContextMenu(trayMenu());
 }
 
 const hotkeyActions = {
@@ -170,6 +204,7 @@ ipcMain.handle('settings:save', (_e, patch) => {
   const s = store.saveSettings(rest);
   if (rest.hotkeys) registerHotkeys(s.hotkeys);
   applyWindowSettings(s);
+  updateTray();
   return publicSettings();
 });
 ipcMain.handle('meaning:warm', () => (warmMeaning(), meaningStatus));
@@ -201,7 +236,7 @@ ipcMain.on('listen:stop', () => stream.stop());
 ipcMain.on('audio:chunk', (_e, chunk) => stream.send(chunk));
 ipcMain.on('log', (_e, line) => log(String(line)));
 ipcMain.on('window:hide', () => win && win.hide());
-ipcMain.on('window:minimize', () => win && win.minimize());
+ipcMain.on('window:minimize', () => win && win.hide()); // no taskbar button to restore from
 ipcMain.on('app:quit', () => app.quit());
 
 const gotLock = app.requestSingleInstanceLock();
@@ -211,6 +246,9 @@ else {
   app.whenReady().then(() => {
     createWindow();
     registerHotkeys(store.getSettings().hotkeys);
+    updateTray();
+    win.on('show', () => tray && tray.setContextMenu(trayMenu()));
+    win.on('hide', () => tray && tray.setContextMenu(trayMenu()));
     log('app ready ' + app.getVersion());
     if (store.getSettings().meaningMatching) warmMeaning();
     // Download and load Whisper while online, so the offline fallback is ready when needed.

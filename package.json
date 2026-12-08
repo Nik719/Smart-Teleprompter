@@ -32,7 +32,8 @@
       "output": "release"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": true
@@ -59,7 +60,8 @@
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Smart Teleprompter listens to your microphone to tick off points as you say them."
-      }
+      },
+      "icon": "build/icon.png"
     }
   },
   "dependencies": {

@@ -178,6 +178,12 @@ export default function Settings({ settings, onSave, onBack, onSimulate, canSimu
               <input type="checkbox" checked={settings.contentProtection} onChange={(e) => onSave({ contentProtection: e.target.checked })} />
               <span>Hide from screen share and screenshots</span>
             </label>
+            {api.platform !== 'darwin' && (
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={settings.showTrayIcon !== false} onChange={(e) => onSave({ showTrayIcon: e.target.checked })} />
+                <span>Show tray icon <span className="text-slate-500">(the window has no taskbar button; without the icon, use {pretty(settings.hotkeys.toggleWindow)} to bring it back)</span></span>
+              </label>
+            )}
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={settings.startWithWindows} onChange={(e) => onSave({ startWithWindows: e.target.checked })} />
               <span>{api.platform === 'darwin' ? 'Open at login' : 'Start with Windows'}</span>

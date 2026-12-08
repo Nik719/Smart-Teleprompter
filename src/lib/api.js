@@ -19,6 +19,7 @@ const DEFAULTS = {
   opacity: 0.95,
   fontSize: 16,
   contentProtection: true,
+  showTrayIcon: true,
   debugLog: true,
   meaningMatching: true,
   sttEngine: 'auto',
